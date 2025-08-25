@@ -1,0 +1,34 @@
+---
+
+- name: Synchronize .kube config from server A to B
+  synchronize:
+    src:  ~/.kube
+    dest:  ~/.kube
+  delegate_to: localhost
+
+- name: creation of namespace
+  command: kubectl create ns {{ namespace }}
+  ignore_errors: true
+
+- name: Copy deploy.yml from build_node to deploy_node
+  synchronize:
+    src: "{{ item }}.yml"
+    dest: "/tmp/files/{{ item }}.yml"
+  delegate_to: localhost
+  loop:
+    - deploy
+    - svc
+    - secret
+    - configmap
+
+- name: Deploying the image
+  command: kubectl apply -f /tmp/files/deploy.yml
+
+- name: Deploying the service
+  command: kubectl apply -f /tmp/files/svc.yml
+
+- name: Deploying configmap
+  command: kubectl apply -f /tmp/files/configmap.yml
+
+- name: Deploying secret
+  command: kubectl apply -f /tmp/files/secret.yml
